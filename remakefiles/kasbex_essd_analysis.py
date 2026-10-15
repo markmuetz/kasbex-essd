@@ -218,27 +218,21 @@ def find_matches(good_cam_paths, camtime, camaz, good_kep_paths, keptime, kepaz,
     for i in range(len(camtime)):
         t0 = camtime[i]
         az0 = camaz[i]
-        # print(t0, az0)
         # tmatch = np.abs(t0 - keptime) < pd.Timedelta(seconds=tthresh)
         tmatch = (np.abs(t0 - keptime) < pd.Timedelta(seconds=tthresh)) & (t0 < keptime)
-        azmatch = np.abs(az0 - kepaz) < azthresh
+        # Smallest angle between the azimuths, so that e.g. 359.9 and 0.1 deg are 0.2 deg apart.
+        azmatch = np.abs((az0 - kepaz + 180) % 360 - 180) < azthresh
         match = tmatch & azmatch
         if match.sum() == 1:
-            # print(keptime[match], kepaz[match])
             j = np.where(match)[0][0]
             matches.append((True, good_cam_paths[i], t0, az0, good_kep_paths[j], keptime[j], kepaz[j]))
         elif match.sum() > 1:
             # Multiple matches.
-            print(t0, az0)
-            print(keptime[match], kepaz[match])
             for j in np.where(match)[0]:
                 # Choose the first time greater than camtime for current cam RHI.
                 if keptime[j] > t0:
                     matches.append((True, good_cam_paths[i], t0, az0, good_kep_paths[j], keptime[j], kepaz[j]))
                     break
-
-            # breakpoint()
-            # raise Exception()
 
     # Go through and find correct place to insert all of the cam/kep unmatched scans.
     # There *has* to be a nicer way of doing this.
