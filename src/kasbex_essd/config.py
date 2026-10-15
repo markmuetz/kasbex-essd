@@ -25,3 +25,9 @@ CHILBOLTON_LON = -1.43841
 def l1_paths(case, radar):
     """Sorted RHI L1 files for one case and radar ('camra' or 'kepler')."""
     return sorted((L1_DIR / radar / 'L1' / case).glob(L1_GLOB[radar]))
+
+
+def l1_all_paths(case, radar):
+    """Sorted L1 netCDF files of any scan type (RHI, PPI, ...) for one case and radar."""
+    instrument = L1_GLOB[radar].split('_')[0]
+    return sorted((L1_DIR / radar / 'L1' / case).glob(f'{instrument}_cao_*_l1_v*.nc'))
