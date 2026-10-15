@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Processing for the KASBEX (2025) CAMRa/Kepler radar dataset paper (ESSD)."
 authors = [{ name = "Mark Muetzelfeldt", email = "mark.muetzelfeldt@reading.ac.uk" }]
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     # cartopy < 0.26 misplaces PlateCarree data (coastlines, gridlines) by ~25 km with PROJ >= 9.8.
