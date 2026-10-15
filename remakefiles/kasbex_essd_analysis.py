@@ -78,7 +78,8 @@ def extract_scan_azimuths(inputs, outputs, case, radar):
                 'file': Path(path).name,
                 'time_start': ds.getncattr('time_coverage_start'),
                 'time_end': ds.getncattr('time_coverage_end'),
-                'azimuth': circular_mean_deg(azimuth),
+                # Round to the CSV precision before wrapping, so e.g. 359.99999 is written as 0, not 360.
+                'azimuth': round(circular_mean_deg(azimuth), 4) % 360,
                 'fixed_angle': float(ds['fixed_angle'][0]),
                 'n_rays': len(azimuth),
                 'elevation_min': elevation.min(),
