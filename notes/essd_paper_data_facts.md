@@ -1,7 +1,9 @@
 # KASBEX ESSD paper: facts from the JASMIN data
 
-Collected on 2026-10-15 from the files on JASMIN, to fill in the TODOs in the paper draft. Everything here was read
-from the data. Where a check did not confirm a statement in the draft, this says so.
+Collected on 2026-10-15 from the files on JASMIN, to fill in the TODOs in the paper draft, and updated on 2026-11-20
+(Kepler frequency, empty CAMRa scans, PPIs, and 5c–5e using the KASBEX IOP operations log). Everything here was read
+from the data, unless it is attributed to the IOP log. Where a check did not confirm a statement in the draft, this
+says so.
 
 IOPs: one per case day. **IOP01 = 20250819, IOP02 = 20250827, IOP03 = 20250902, IOP04 = 20250909, IOP05 = 20250911.**
 
@@ -20,7 +22,7 @@ Status of each item:
 | 2 | Table 1 values | Done; Kepler beamwidth and calibration are not in the files |
 | 3 | Counts | Done |
 | 4 | Matching statistics | Done |
-| 5 | Known problems | 1 confirmed, 1 explained, 2 not confirmed, 1 unclear (see 5) |
+| 5 | Known problems | 4 confirmed and explained (b–e), 1 not confirmed (a); see 5 |
 | 6 | Code provenance | Done |
 
 ---
@@ -122,7 +124,7 @@ The values are the same in every file unless the table says otherwise.
 
 | Parameter | CAMRa | Kepler |
 |---|---|---|
-| Frequency | 3.0765 GHz (raw `frequency`) | 35.5 GHz (`frequency`) |
+| Frequency | 3.0765 GHz (raw `frequency`) | **35.15 GHz** (raw wavelength 8.529 mm). The L1 `frequency` variable says 35.5 GHz, but that is a default (see below) |
 | Gate spacing | 74.948 m | 59.960 m |
 | Number of gates | 2663 | 637 |
 | First gate centre | −526.7 m (negative; the first ~7 gates are before the antenna) | 239.8 m |
@@ -138,9 +140,29 @@ The values are the same in every file unless the table says otherwise.
 | Antenna altitude | 100 m (`altitude`); 16 m above ground; ground 84 m above the EGM2008 geoid | 87 m |
 | Position | 51.14499 N, 1.43841 W (L1 longitude is stored as 358.562) | 51.1447 N, 1.43935 W |
 
-**7.0 vs 13.3 m s⁻¹:** Kepler's Nyquist velocity is 7.04 m s⁻¹ in every file. As a check, λ·PRF/4 = 8.45 mm ×
-3300 Hz / 4 = 6.97 m s⁻¹. No velocity limit of 13.3 m s⁻¹ appears anywhere, for either radar. CAMRa's limits are
-7.45 (single polarisation) and 14.91 (H+V combined).
+**7.0 vs 13.3 m s⁻¹:** Kepler's Nyquist velocity is 7.04 m s⁻¹ in every file (`VEL:field_limit_upper` =
+7.03656). It equals λ·PRF/4 with λ = 8.529 mm (35.15 GHz): 8.529 mm × 3300 Hz / 4 = 7.04 m s⁻¹. No velocity limit
+of 13.3 m s⁻¹ appears anywhere, for either radar. CAMRa's limits are 7.45 (single polarisation) and 14.91 (H+V
+combined).
+
+**Kepler frequency, 35.1 vs 35.5 GHz:** the draft's 35.1 GHz (more precisely 35.15 GHz) is right. The L1 value of
+35.5 GHz is a nominal default. The evidence:
+
+- Every KASBEX Kepler L1 file has `frequency` = 3.55e10 exactly (λ = 8.445 mm). There is no wavelength variable.
+  The published CCREST-M Kepler v1.0.1 files on CEDA (kepler-radar-utils v1.1.0) also have exactly 3.55e10.
+- The only Kepler raw (METEK mmclx) on the GWS is from COBALT
+  (`/gws/ssde/j25a/ncas_radar/vol2/cjw/projects/cobalt/mom/20241210/20241210_144707.mmclx.gz`, `system` = B3XC23,
+  the same radar). It has `lambda` = 0.00852916 m, which is 35.149 GHz. Its `LO_Frequency` is 0, so it is unusable.
+- kepler-radar-utils computes the velocity limit from the raw wavelength (v1.0.0 `kepler_utils.py` l.531:
+  `vfold = prf * lambda / 4`). Working back from `field_limit_upper` gives λ = 8.5292 mm, i.e. 35.149 GHz, for both
+  KASBEX (7.0366 m s⁻¹ at 3300 Hz) and CCREST-M (10.6615 m s⁻¹ at 5000 Hz). With 35.5 GHz the limits would be
+  6.97 and 10.56.
+- The code is meant to set `frequency` = c / `lambda` from the raw (v1.0.0 l.1030–1040, v1.1.0 l.1384–1392), which
+  would give 35.15 GHz. v1.1.0 hard-codes `freq_var[:] = [35.5e9]` when frequency is missing (l.2552). v1.0.0 has
+  no 35.5 anywhere, so the KASBEX v1.0.0 value comes from code that is not in that release.
+
+Raise this with Chris before the CEDA deposit: the L1 `frequency` is wrong in KASBEX and in the published CCREST-M
+data.
 
 **2 vs 0.5° s⁻¹ for Kepler:** both values are correct, for different IOPs. Kepler scanned at about 2° s⁻¹ in
 IOP01–02 and at 0.5° s⁻¹ in IOP03–05. The measured rate (d elevation / d time) is 2–3% above the target rate.
@@ -182,7 +204,11 @@ RHI scans per IOP with first and last start times (UTC). The last scan's end tim
 | **Total** | | **2,270** | | **1,538** (1,478 usable) | | **934** |
 
 - Kepler IOP04: the first 60 RHIs (06:57–09:45) have broken pointing data and are left out of the matching.
-- PPIs (not counted above): CAMRa 1 / 1 / 0 / 121 / 162 in IOP01–05; Kepler 1, in IOP01.
+- PPIs (not counted above): CAMRa 1 / 1 / 0 / 121 / 162 in IOP01–05; Kepler 1, in IOP01. Apart from one full PPI
+  per day, the CAMRa PPIs are dummy PPIs: 120 in IOP04 (from 08:20:35) and 161 in IOP05. Each dummy PPI has a median
+  of 5 rays, is 0.85° wide and lasts 1.7 s. The single full PPIs are: IOP01 360° at 08:16:58 (el 1°); IOP02 a 199°
+  sector at 09:15:10 (el 1°); IOP04 360°; IOP05 360°. According to the IOP log, the dummy PPIs were first issued on
+  9 Sep at 09:05Z and made 1° wide at 09:32Z.
 - Time span of the matched pairs (CAMRa scan start): IOP02 14:47:16 only; IOP03 09:38:10 – 16:06:22; IOP04 10:20:02
   – 11:27:12; IOP05 08:18:14 – 16:04:20.
 - Gaps of more than 10 minutes in each radar's scanning: CAMRa IOP01 09:45–09:58, IOP02 09:12–09:32, IOP04
@@ -256,53 +282,91 @@ reprocessed. **Reprocessing Kepler IOP01–03 with 55.62° should remove the off
 recommendation in `notes/ceda_archiving/README.md` to reprocess all Kepler data. Note also that the
 `azimuth_correction` variable says 55.9° in every file, which disagrees with both values.
 
-### c) Missing middle RHIs in IOP03–04: not clear from the data
+### c) Missing middle RHIs in IOP03–04: confirmed, and the cause is known
 
-It is not clear what the draft means by "missing middle RHIs", so I tried two checks.
+**IOP log:** in IOP03–04, of each bracket of 4 CAMRa RHIs, only the first and last recorded rays; the middle two
+recorded none. The cause was the PLC drive-control system not processing fast enough (Graham, 9 Sep 10:13Z). The
+subcontractors fixed it before IOP05, and the bracketed RHIs were checked as good at 08:50Z on 11 Sep. The "dropped
+scans" reported in IOP03 were partly a misreading of the logs, because a new cell can be prioritised in the middle of
+a bracket.
 
-- **A skipped azimuth in a stepped sequence.** I looked for consecutive scans where both the time gap and the
-  azimuth step are about twice the local cadence and step. This finds a few cases: CAMRa IOP01 2, IOP04 8, IOP05 1;
-  Kepler IOP03 2, IOP05 5. There are none for CAMRa IOP03 or Kepler IOP04 (Kepler IOP04 has only 59 usable scans).
-  One clear Kepler IOP03 example: at 11:25:24 it was at 274.57°, at 11:26:47 at 275.59° (an 83 s gap), then
-  277.64°, skipping 276.61°. The full sequence was then repeated from 11:28:14. The scan pattern is set by hand and
-  changes often, so this check is only a rough guide.
-- **A gap in the middle of the day.** Neither radar has a gap of more than 10 minutes during IOP03 at the times
-  both were running. Kepler has a gap at 07:50–08:36, before CAMRa started. In IOP04, CAMRa has a gap at
-  10:54–11:05. Kepler has no usable data before 10:19 and none at all after 11:28 (see d), which leaves the rest of
-  the IOP04 afternoon without Kepler data.
+**The data agree.** CAMRa raw RHI files with **0 rays** (count of 0-ray files / count with rays):
 
-The draft's definition needs checking. The list of candidate skips is in the collection outputs (see "How this was
-made").
+| IOP | Empty raw RHIs | Raw RHIs with rays | Note |
+|---|---|---|---|
+| IOP01 | 62 | 590 | |
+| IOP02 | 6 | 190 | |
+| IOP03 | 51 | 459 | |
+| IOP04 | 44 | 257 | the raw for this day is incomplete (301 raw against 422 L1), so probably more |
+| IOP05 | – | – | no CAMRa raw on the GWS |
 
-### d) Kepler starting at about 10:23 in IOP04: confirmed, and the end of the day is missing too
+No empty raw scan has an L1 file: on 20250902, 51 of the 52 raw RHIs without an L1 file have 0 rays (the other has
+409 rays); on 20250909, 44 of 45 (the other has 10 rays). So the L1 processing drops the empty scans silently, and
+nothing in the L1 marks them. Examples from IOP03: 09:27:12, 09:28:53, 09:45:53, 09:49:55. IOP01 also has 62 empty
+scans, so the problem was not confined to IOP03–04. Either it started before IOP03, or IOP01 had another cause.
+
+**Kepler shows where the empty scans were.** From IOP03 onwards the scheduler gave Kepler one RHI for each CAMRa RHI.
+A Kepler RHI with no CAMRa partner therefore marks a CAMRa slot that recorded nothing:
+
+| IOP | Kepler RHIs while both radars ran | No CAMRa partner |
+|---|---|---|
+| IOP03 | 481 | 128 (27%) |
+| IOP04 | 59 | 23 (39%) |
+| IOP05 | 559 | 16 (3%) |
+
+In IOP03, 48 of the 51 empty CAMRa raw scans are followed within 0–60 s by a Kepler RHI with no partner (IOP04: 9 of
+44, because Kepler only ran 10:19–11:28). IOP05's 3% fits the fix having worked: at IOP03's rate there would be about
+120–150 Kepler RHIs without a partner, not 16. There is no IOP05 raw to confirm this directly. I have not checked
+that the empty scans are always the middle two positions of a bracket.
+
+The empty scans do not affect the matched pairs: they never became L1 files, so they were never candidates, and
+every pair is between two scans with rays.
+
+### d) Kepler starting at about 10:23 in IOP04: confirmed and explained, and the end of the day is missing too
 
 The first Kepler RHI with valid pointing starts at **10:19:46**, and the first matched pair is at **10:20:02**
 (CAMRa start). Kepler files from 06:57 to 09:45 exist, but all 60 have broken pointing (elevation about −960°,
 `target_scan_rate = -1000`). Kepler then had a gap from 09:45 to 10:19.
 
+**IOP log** for Kepler on 9 Sep:
+
+- 08:20Z: NaNs.
+- 08:50Z: restarted.
+- 09:12Z: only down-RHIs, because a static bool was lost across a fork; fixed at 09:32Z.
+- 09:30Z: no angle information; the position dispatcher needed reconnecting.
+- 10:17Z: antenna not moving; fixed, and the home position reset.
+- Working from 10:23Z.
+
+This accounts for the broken pointing data from 06:57 to 09:45.
+
 The last Kepler IOP04 file starts at 11:27:32. CAMRa continued until 15:58. The Kepler IOP04 L1 files were all
 written between 13:15 and 13:17 UTC on 9 Sep, while the IOP was still going (`last_revised_date` / `history`). So
 the **Kepler L1 for IOP04 was probably made from the raw data available at about 13:15, and was never regenerated
-for the rest of the day**. Ask Chris whether Kepler raw exists for 11:28–16:00 on 9 Sep. If it does, IOP04 could
-gain many matched pairs.
+for the rest of the day**. No Kepler raw for KASBEX is on the GWS. Ask Chris whether Kepler raw exists for
+11:28–16:00 on 9 Sep. If it does, IOP04 could gain many matched pairs: CAMRa made about 380 more RHIs after 11:28.
 
-### e) Interference sector at az ≈ 235°: not found
+### e) Interference sector at az ≈ 235°: confirmed by the IOP log; Kepler is almost certainly the source
 
-I tried two proxies.
+**IOP log:** the interference was seen as banding about 10° wide in the IOP01 morning test PPI, strongest in LDR, and
+in RHIs in that direction. In IOP03 at 14:45Z it was seen at 48 kHz. At 16:15Z Kepler was switched off, and CAMRa
+RHIs at az 240° were then clean (quicklook `camra_rhi_20250902161126_AZ240.00.png`). So Kepler is almost certainly
+the source.
+
+**The data:** I tried two proxies before seeing the log. Neither used LDR, where the log says the interference was
+strongest.
 
 1. **High-elevation rays**, where the far gates are above any weather: CAMRa rays with el ≥ 10° beyond 160 km
    (above about 28 km), and Kepler rays with el ≥ 30° beyond 30 km (above about 15 km). I counted the fraction of
    these gates with SNR > 0 dB. No ray in any direction has more than 5% of such gates above 0 dB (47,891 CAMRa
    rays, 37,868 Kepler rays).
 2. **Low-elevation noise floor** (el < 3°, outer half of the gates): for CAMRa, the 10th-percentile SNR per ray;
-   for Kepler, the fraction of gates not masked. CAMRa's noise floor is raised at about 230–238° (the 90th percentile is
-   −6 to −10 dB, against about −14 dB elsewhere), but **only on 20250819 between 08:16 and 10:41**, and not on any
-   other day. That suggests weather rather than a fixed interferer. Kepler shows no sector that is raised on
-   more than one day.
+   for Kepler, the fraction of gates not masked. CAMRa's noise floor is raised at about 230–238° (the 90th percentile
+   is −6 to −10 dB, against about −14 dB elsewhere), but **only on 20250819 between 08:16 and 10:41**. I first read
+   this as weather. It is more likely the interference the log describes: it is the IOP01 morning, and the full test
+   PPI was at 08:16:58. Kepler shows no sector that is raised on more than one day.
 
-So I can't confirm the interference sector from the L1 data. Where was it seen: in a quicklook, in a specific
-scan, or in Kepler raw/spectra? It may be weak enough to be visible by eye but not in these statistics. Also, the
-CAMRa RHI quicklooks for 20250909 and 20250911 are not readable by mmuetz, so I couldn't check those.
+A check of CAMRa LDR in the 230–240° sector, with Kepler on and off, would test this directly. The CAMRa RHI
+quicklooks for 20250909 and 20250911 are not readable by mmuetz.
 
 ### f) Example case: confirmed
 
@@ -343,6 +407,17 @@ uv run python scripts/essd_paper_facts.py <dir>      # prints every number in th
 `essd_paper_facts.py` also reads the analysis outputs in `config.OUTDIR` (scan CSVs and `camra_kepler_matches.csv`),
 the CAMRa raw files (every 20th raw RHI per day) and the CAMRa noise CSVs. The headers in the appendix are from
 `ncdump -h`.
+
+The 2026-11-20 additions are **not yet in `essd_paper_facts.py`**. They came from read-only checks run by hand. These
+checks covered:
+
+- the ray counts of every CAMRa raw RHI, and the raw files with no L1 file (5c);
+- the Kepler RHIs with no CAMRa partner (5c);
+- the CAMRa PPI azimuth spans (3);
+- the Kepler `frequency`, `prt` and `VEL:field_limit_upper` in KASBEX and CCREST-M, the COBALT mmclx `lambda`, and
+  kepler-radar-utils v1.0.0/v1.1.0 on GitHub (2).
+
+The IOP log is `KASBEX IOP Summaries.docx` (campaign documents, on Mark's OneDrive).
 
 ---
 
