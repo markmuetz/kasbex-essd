@@ -8,15 +8,17 @@ reads the CAMRa/Kepler RHI L1 files on JASMIN; input and output paths are set in
 
 ## Running
 
-[uv](https://docs.astral.sh/uv/) is the standard and only supported way to run this code. From the repository root:
+The code runs in the shared radar_env uv environment (`~/projects/local/radar_env`), where this repo is installed
+as an editable package alongside [remake](https://github.com/markmuetz/remake). To add a dependency, edit
+`pyproject.toml` here and run `~/projects/local/radar_env/sync.sh`. From the repository root:
 
 ```bash
-uv sync                                                                  # create the environment from uv.lock
-uv run remake run remakefiles/kasbex_essd_analysis.py --dry-run          # show what would run
-uv run remake run remakefiles/kasbex_essd_analysis.py -E multiproc -j 10 # run, using 10 processes
-uv run remake run remakefiles/data_validation.py -E multiproc -j 10    # validate the L1 files (JASMIN only)
-uv run python scripts/kasbex_input_summary.py -o kasbex_input_summary.md # summarise the input files
-uv run pytest                                                            # run the tests
+source ~/projects/local/radar_env/.venv/bin/activate
+remake run remakefiles/kasbex_essd_analysis.py --dry-run          # show what would run
+remake run remakefiles/kasbex_essd_analysis.py -E multiproc -j 10 # run, using 10 processes
+remake run remakefiles/data_validation.py -E multiproc -j 10      # validate the L1 files (JASMIN only)
+python scripts/kasbex_input_summary.py -o kasbex_input_summary.md # summarise the input files
+pytest                                                            # run the tests
 ```
 
 remake only reruns tasks whose inputs or code have changed.

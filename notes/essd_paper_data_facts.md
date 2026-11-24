@@ -397,11 +397,11 @@ update the counts in 3 and 4 afterwards.
 
 ## How this was made
 
-Everything was read-only. To reproduce:
+Everything was read-only. To reproduce, with radar_env activated (see README.md):
 
 ```bash
-uv run python scripts/collect_l1_metadata.py <dir>   # reads every L1 file, writes <dir>/l1_files.csv and l1_rays.csv (~30 s with 16 processes)
-uv run python scripts/essd_paper_facts.py <dir>      # prints every number in this note
+python scripts/collect_l1_metadata.py <dir>   # reads every L1 file, writes <dir>/l1_files.csv and l1_rays.csv (~30 s with 16 processes)
+python scripts/essd_paper_facts.py <dir>      # prints every number in this note
 ```
 
 `essd_paper_facts.py` also reads the analysis outputs in `config.OUTDIR` (scan CSVs and `camra_kepler_matches.csv`),

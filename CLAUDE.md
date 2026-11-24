@@ -9,13 +9,16 @@ System Science Data). Runs on JASMIN; private GitHub repo markmuetz/kasbex-essd.
 - **ESSD means processing, not analysis.** Keep everything simple and descriptive: scan inventory, azimuth
   coverage, scan matching, data-quality checks. No regridding, cloud-object detection, RadarNet, flow interpolation
   or science conclusions; that work lives in `~/projects/local/wescon-tools` (`ctrl/remakefiles/kasbex_dev.py`).
-- **uv is the only supported way to run the code**: `uv sync`, then `uv run remake run remakefiles/<file>.py ...`,
-  `uv run pytest`. Do not use the shared `~/projects/local/radar_env` (it has cartopy 0.25 + pyproj 3.8, see below).
-- remake (pinned to a GitHub tag in `pyproject.toml`) is the pipeline tool. Rule conventions: declare names used from
+- **Run the code in the shared `~/projects/local/radar_env`** (uv env; kasbex-essd is an editable path dep there).
+  `source ~/projects/local/radar_env/.venv/bin/activate`, then `remake run remakefiles/<file>.py ...`, `pytest`.
+  To change dependencies, edit this repo's `pyproject.toml` and run `~/projects/local/radar_env/sync.sh`. There is
+  no per-project env or `uv.lock` here.
+- remake (the editable `~/projects/local/remake` checkout, unpinned) is the pipeline tool. Rule conventions: declare names used from
   module scope in `uses=` (modules are exempt); one input key per file (`{f'file_{i}': path ...}`), never a list
   as an input value; create output directories in the rule body.
-- **cartopy >= 0.26 is required.** cartopy 0.25 with PROJ >= 9.8 (pyproj 3.8) shifts anything transformed from
-  PlateCarree (coastlines, gridlines) ~25 km north at UK latitudes. `tests/test_projection.py` guards this.
+- **cartopy >= 0.26 is required** (radar_env has it). cartopy 0.25 with PROJ >= 9.8 (pyproj 3.8) shifts anything
+  transformed from PlateCarree (coastlines, gridlines) ~25 km north at UK latitudes. `tests/test_projection.py`
+  guards this.
 - Commit messages: short imperative summary line ending in a period, optional body.
 
 ## Data facts

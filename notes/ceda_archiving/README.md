@@ -90,7 +90,7 @@ From reading all 3808 RHI files (2270 CAMRa, 1538 Kepler) for the five cases:
    checksit errors; check it also fixes or flags the bad-pointing scans and the `inf` values, and settles the north
    angle.
 2. **Run `remakefiles/data_validation.py`** on everything to be archived and fix whatever it reports
-   (`uv run remake run remakefiles/data_validation.py -E multiproc -j 10`; JASMIN only, < 1 h).
+   (`remake run remakefiles/data_validation.py -E multiproc -j 10`; JASMIN only, < 1 h).
 3. **Decide the scope**: RHIs and PPIs (WOEST archived both); whether to include the other KASBEX days
    (20250731, 20250801, 20250807). Leave out raw data, quicklooks, noise CSVs and command logs.
 4. **Deposit**: one CEDA record per instrument, following WOEST, e.g.
