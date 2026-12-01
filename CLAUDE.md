@@ -42,8 +42,11 @@ System Science Data). Runs on JASMIN; private GitHub repo markmuetz/kasbex-essd.
 
 `remakefiles/data_validation.py` runs checksit from its JASMIN install (only works on JASMIN) plus simple
 data-value checks, and writes `validation/validation_report.md`. checksit is called via its venv with
-`check-files --skip-spellcheck --ignore-warnings` (~0.3 s/file instead of ~80 s with the wrapper). As of
-2026-10-15 it has only been tested on single files; the full run has not been done yet.
+`check-files --skip-spellcheck --ignore-warnings`, through a small in-process cache of its `requests.get` calls
+(it fetches the GitHub vocab and the CEDA catalogue platform lookup for every file). The parser expects the output
+format of the JASMIN install updated on 2026-11-05 and raises if its error count disagrees with checksit's summary.
+Full run done 2026-12-01: all 2,555 CAMRa L1 files are compliant; all 1,539 Kepler files fail with the same 20
+metadata errors.
 
 ## Figures
 

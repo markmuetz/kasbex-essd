@@ -1,5 +1,6 @@
 """Validation of the KASBEX L1 files: NCAS-Radar compliance (checksit) and simple data-value checks."""
 import re
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -13,6 +14,27 @@ CHECKSIT_SETUP = ('module load jaspy/3.11/v20240815 >/dev/null 2>&1; '
                   'source /apps/jasmin/community/checksit/src/checksit/venv/bin/activate')
 CHECKSIT_BATCH = 100
 
+# checksit downloads the NCAS platform vocab from GitHub (two requests) for every file it checks, so a full run made
+# thousands of requests and failed when GitHub stopped answering. This runs the unmodified checksit CLI, but
+# remembers each successful GET for the life of the process, so a batch makes 2 requests instead of ~200.
+CHECKSIT_CACHED_CLI = """
+import sys, requests
+_get, _cache = requests.get, {}
+def get(url, *args, **kwargs):
+    if args or kwargs:
+        return _get(url, *args, **kwargs)
+    if url not in _cache:
+        resp = _get(url)
+        if not resp.ok:
+            return resp
+        _cache[url] = resp
+    return _cache[url]
+requests.get = get
+from checksit.cli import main
+sys.argv[0] = 'checksit'
+sys.exit(main())
+"""
+
 # Data-value thresholds.
 MIN_RAYS = 30
 MAX_FIXED_ANGLE_DIFF_DEG = 1.0
@@ -23,7 +45,8 @@ def run_checksit(paths):
     results = []
     for i in range(0, len(paths), CHECKSIT_BATCH):
         batch = [str(p) for p in paths[i:i + CHECKSIT_BATCH]]
-        cmd = f'{CHECKSIT_SETUP}; checksit check-files --skip-spellcheck --ignore-warnings ' + ' '.join(batch)
+        cmd = (f'{CHECKSIT_SETUP}; python -c {shlex.quote(CHECKSIT_CACHED_CLI)} '
+               'check-files --skip-spellcheck --ignore-warnings ' + ' '.join(batch))
         proc = subprocess.run(['bash', '-lc', cmd], capture_output=True, text=True)
         parsed = parse_checksit_output(proc.stdout)
         missing = set(batch) - set(parsed)
@@ -35,21 +58,36 @@ def run_checksit(paths):
 
 
 def parse_checksit_output(stdout):
-    """Parse checksit's standard log output into {path: {file, status, n_errors, errors}}."""
+    """Parse checksit's report (format of the JASMIN install from 2026-11-05) into {path: {file, status, n_errors, errors}}.
+
+    Each file's report starts with "Checking file <path>" and has a summary line "N errors found". A failing file is
+    followed by an "Errors:" section, grouped by target (unindented line) and category ("  • Value Mismatch:"), with
+    one "    - [name] message" line per error.
+    """
     results = {}
-    # Each file's report starts with a "Datafile: <path>" line.
-    for block in re.split(r'^\s*Datafile: ', stdout, flags=re.M)[1:]:
+    for block in re.split(r'^Checking file ', stdout, flags=re.M)[1:]:
         path = block.splitlines()[0].strip()
-        failed = re.search(r'\[FAILED\] with (\d+) errors', block)
-        if failed:
-            # Error lines look like "\t01. [global-attributes:...]: message"; keep the ones in the FAILED section.
-            section = block[failed.end():].split('[WARNING]')[0]
-            errors = [m.group(1).strip() for m in re.finditer(r'^\s*\d+\. (.*)$', section, flags=re.M)]
+        n_found = re.search(r'^\s*(\d+) errors found', block, flags=re.M)
+        errors = []
+        if 'Errors:' in block:
+            group = category = ''
+            for line in block.split('Errors:', 1)[1].splitlines():
+                if not line.strip():
+                    continue
+                if not line[0].isspace():
+                    group = line.strip()
+                elif (m := re.match(r'^\s*\u2022 (.*):$', line)):
+                    category = m.group(1)
+                elif (m := re.match(r'^\s*- (.*)$', line)):
+                    errors.append(f'{group}: {category}: {m.group(1).strip()}')
+        if 'File is compliant' in block:
+            status = 'compliant'
+        elif 'File is not compliant' in block:
             status = 'failed'
-        elif 'File is compliant' in block:
-            errors, status = [], 'compliant'
         else:
-            errors, status = [], 'unknown'
+            status = 'unknown'
+        if n_found and int(n_found.group(1)) != len(errors):
+            raise ValueError(f'{path}: checksit reports {n_found.group(1)} errors but {len(errors)} were parsed')
         results[path] = {'file': Path(path).name, 'status': status, 'n_errors': len(errors),
                          'errors': ' || '.join(shorten_error(e) for e in errors)}
     return results
@@ -57,7 +95,8 @@ def parse_checksit_output(stdout):
 
 def shorten_error(msg):
     """Trim checksit's very long vocab lists so messages can be counted and read."""
-    return re.sub(r"not in vocab options: \[.*?\] \(using: .*?\)", 'not in vocab options', msg)
+    msg = re.sub(r"not in vocab options: `?\[.*?\]`?", 'not in vocab options', msg)
+    return re.sub(r" \(using:? [^)]*\)", '', msg)
 
 
 def circular_mean_deg(angles):
