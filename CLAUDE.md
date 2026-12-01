@@ -35,8 +35,11 @@ System Science Data). Runs on JASMIN; private GitHub repo markmuetz/kasbex-essd.
   (`time_coverage_start`); Kepler must start 0-60 s after CAMRa with |delta azimuth| < 0.2 deg.
 - Chilbolton position comes from CAMRa's WGS84 lat/lon in the files (`config.CHILBOLTON_LAT/LON`), converted with
   `ccrs.Geodetic()`. Do not reuse wescon-tools' hard-coded OSGB `CHIL_X/CHIL_Y` (~100 m off: datum error).
-- Kepler L1 v1.0.0 fails NCAS-Radar compliance (20 metadata errors); CAMRa passes. Preferred fix is reprocessing by
-  Chris with kepler-radar-utils >= v1.1.0, not patching (see the notes).
+- Kepler L1 v1.0.0 fails NCAS-Radar compliance (20 metadata errors), its IOP01–03 azimuths are 0.12° low (north
+  angle 55.5° instead of the radar's 55.62°) and its frequency is a 35.5 GHz default (really 35.149 GHz). Chris is
+  unavailable, so we correct it ourselves: `scripts/fix_kepler_l1.py` (`kasbex_essd.kepler_fix`) writes Kepler L1
+  v1.0.1 to `config.KEPLER_FIX_DIR`, all compliant, without the 60 bad-pointing scans (unrecoverable, as is the
+  IOP04 afternoon). The analysis pipeline still reads v1.0.0. See `notes/ceda_archiving/README.md`.
 
 ## Validation
 

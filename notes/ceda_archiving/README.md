@@ -2,17 +2,28 @@
 
 Findings from 2026-10-15. The ESSD paper needs the CAMRa and Kepler L1 data archived at CEDA with DOIs.
 
-## Summary
+## Summary (2026-12-01)
 
-- **CAMRa L1 (v1.0.1)**: already compliant with the NCAS-Radar data standard (checked with checksit on a sample
-  file). Same processing chain and format as the published WOEST CAMRa dataset.
-- **Kepler L1 (v1.0.0)**: fails checksit with 20 metadata errors. The CCREST-M Kepler data, processed with
-  kepler-radar-utils v1.1.0 (product v1.0.1), pass. **Preferred fix: ask Chris Walden to reprocess KASBEX Kepler with
-  v1.1.0.** A scripted metadata patch works (prototype here) but is a fallback only.
-- **Data problems checksit does not catch**: 60 Kepler scans on 20250909 have broken pointing data. These need
-  reprocessing from raw or excluding.
-- `remakefiles/data_validation.py` runs checksit plus simple data-value checks on every L1 file and writes a report.
-  It has only been tested on single files so far.
+Chris Walden is unavailable, so the KASBEX team will correct the Kepler data and make the CEDA deposit itself. This
+is not ideal (the data lineage is less clean than a reprocessing by the data creator), but the evidence for both
+data corrections is now strong enough (`notes/essd_paper_data_facts.md`, sections 2 and 5b).
+
+- **CAMRa L1 (v1.0.1)**: all 2,555 files (RHI and PPI, five IOPs) pass checksit (full run, 2026-12-01). Same
+  processing chain and format as the published WOEST CAMRa dataset. Deposit as is.
+- **Kepler L1 v1.0.0**: all 1,539 files fail checksit with the same 20 metadata errors. It also has two data errors:
+  - the **north angle**: IOP01–03 were processed with 55.5° but the radar was set to 55.62°, so their azimuths are
+    0.12° low;
+  - the **frequency**: 35.5 GHz is a default; the radar's wavelength gives 35.149 GHz.
+- **Kepler L1 v1.0.1 (corrected)**: `scripts/fix_kepler_l1.py` (logic in `kasbex_essd.kepler_fix`) fixes the north
+  angle, the frequency and the 20 metadata errors, and leaves out the 60 bad-pointing scans on 20250909. Output:
+  1,479 files, 3.26 GB, in
+  `/gws/ssde/j25b/parachute/mmuetz/data/kasbex/ceda_staging/ncas-mobile-ka-band-radar-1/v1.0.1/<YYYYMMDD>/`, with
+  `manifest.csv` (written or skipped, and the azimuth shift applied to each file) and `checksit.csv`. **All 1,479
+  pass checksit.** No other data values were changed; this was checked variable by variable on sample files.
+- **Unrecoverable** (Mark, 2026-12-01): the 60 Kepler bad-pointing scans and the Kepler IOP04 afternoon. The data
+  don't exist.
+- `remakefiles/data_validation.py` runs checksit plus simple data-value checks on every L1 file and writes
+  `validation/validation_report.md` under `config.OUTDIR`. The full run was done on 2026-12-01.
 
 ## Existing CEDA radar datasets (templates)
 
@@ -47,7 +58,9 @@ Older NCAS X-band radar datasets with DOIs: [RAINS](https://csw.ceda.ac.uk/geone
 - Warnings about missing optional variables (radar calibration etc.) appear for every file, including the published
   ones, and can be ignored.
 
-## checksit results (one file each)
+## checksit results
+
+One file each (2026-10-15):
 
 | File | Result |
 |---|---|
@@ -56,7 +69,10 @@ Older NCAS X-band radar datasets with DOIs: [RAINS](https://csw.ceda.ac.uk/geone
 | CEDA CCREST-M Kepler v1.0.1 (`ncas-mobile-ka-band-radar-1_cao_20240203-120118_rhi_l1_v1.0.1.nc`) | compliant |
 | KASBEX Kepler v1.0.0 (`ncas-mobile-ka-band-radar-1_cao_20250902-111721_rhi_l1_v1.0.0.nc`) | **20 errors** |
 
-KASBEX Kepler errors, all metadata:
+Full runs (2026-12-01): KASBEX CAMRa v1.0.1, 2,555 of 2,555 compliant. KASBEX Kepler v1.0.0, 0 of 1,539 compliant,
+all with the same 20 errors. Corrected KASBEX Kepler v1.0.1, 1,479 of 1,479 compliant.
+
+KASBEX Kepler v1.0.0 errors, all metadata:
 
 - Global attributes missing: `instrument_manufacturer`, `instrument_model`, `instrument_serial_number`,
   `instrument_pid`, `project`, `acknowledgement`, `platform_altitude`, `project_principal_investigator_url`;
@@ -69,49 +85,53 @@ KASBEX Kepler errors, all metadata:
   standard values (`time_since_time_reference`, `azimuth_angle_from_true_north` + `ray_azimuth_angle`,
   `elevation_angle_from_horizontal_plane` + `ray_elevation_angle`).
 
+checksit was updated on JASMIN on 2026-11-05: new report format, and a CEDA catalogue lookup of `platform` for every
+file. `kasbex_essd.validation` handles both (see the project CLAUDE.md).
+
 ## Data problems not caught by checksit
 
 From reading all 3808 RHI files (2270 CAMRa, 1538 Kepler) for the five cases:
 
 - **Kepler, 60 scans on 20250909 (e.g. `..._20250909-065729_rhi_l1_v1.0.0.nc`)**: elevation ~ -999 deg on every ray,
-  measured azimuth 38.8 deg away from `fixed_angle`, and non-finite values in the moments. Needs reprocessing from
-  raw, or excluding (currently excluded from the ESSD matching and figures).
-- **Kepler `DBZ`** contains `inf` values in some files (seen when sampling every 10th file).
-- **Kepler north angle** is inconsistent: `azimuth_correction = 55.9` vs `revised_northangle=55.5` / `55.62` in
-  `history`.
+  measured azimuth 38.8 deg away from `fixed_angle`, and non-finite values in the moments. Unrecoverable; left out
+  of the ESSD matching and figures, and of the corrected Kepler v1.0.1.
+- **Kepler non-finite values** (`inf` in `DBZ`): the full check (2026-12-01) found them in 8 files, all among the 60
+  bad-pointing scans. None remain in Kepler v1.0.1.
+- **Kepler north angle and frequency**: wrong in v1.0.0, corrected in v1.0.1 (see below).
 - **CAMRa**: 90 scans have fewer than 30 rays (topping out at ~6-7 deg); 38 have `fixed_angle` more than 1 deg from
   the measured azimuth; 2 scans (and 1 Kepler) span north, so a naive mean azimuth is wrong (use a circular mean).
 - **Existing quirks also in the published WOEST files** (so not KASBEX-specific, but worth mentioning to Chris):
   CAMRa `pulse_width = 500` with units "seconds"; CAMRa longitude stored as 358.56 (0-360) while Kepler uses -1.44.
 
+## What the Kepler correction does (`kasbex_essd.kepler_fix`)
+
+1. **North angle**: azimuth, and `fixed_angle` for RHIs, + (55.62 − `revised_northangle` in `history`): +0.12° for
+   IOP01–03, 0 for IOP04–05. `azimuth_correction` is set to 55.62°.
+2. **Frequency**: `frequency` = c / 8.529161 mm = 35.149 GHz.
+3. **Metadata**: the 20 checksit errors, with values from Chris's published CCREST-M Kepler v1.0.1 files (instrument
+   details, `platform_altitude` = 83.0 m) and the KASBEX CAMRa files (project, acknowledgement, PI URL).
+   latitude, longitude and altitude become double, rounded to 5 decimals (51.14471, −1.43935, 87.0, as in CCREST-M).
+4. **Version and lineage**: product v1.0.0 → v1.0.1 in the file name and `product_version`; `last_revised_date`
+   updated; a dated `history` line (user, host, repo commit, changes); a `comment` describing the corrections.
+5. Scans with broken pointing (elevation < −90°, all 60 on 20250909) are not written.
+
+Not changed: the 14 IOP03 Kepler scans (08:45–09:15) with one backward time step of about 0.8 s; 90 CAMRa RHIs
+with fewer than 30 rays; 41 CAMRa scans with `fixed_angle` more than 1° from the measured azimuth.
+`processing_software_url/version` still name kepler-radar-utils v1.0.0, which made the moments; the correction is
+recorded in `history` and `comment`.
+
 ## What needs doing before deposit
 
-1. **Reprocess Kepler** with kepler-radar-utils >= v1.1.0 (product v1.0.1), as for CCREST-M. Should clear all 20
-   checksit errors; check it also fixes or flags the bad-pointing scans and the `inf` values, and settles the north
-   angle.
-2. **Run `remakefiles/data_validation.py`** on everything to be archived and fix whatever it reports
-   (`remake run remakefiles/data_validation.py -E multiproc -j 10`; JASMIN only, < 1 h).
-3. **Decide the scope**: RHIs and PPIs (WOEST archived both); whether to include the other KASBEX days
-   (20250731, 20250801, 20250807). Leave out raw data, quicklooks, noise CSVs and command logs.
-4. **Deposit**: one CEDA record per instrument, following WOEST, e.g.
-   `ncas-radar-camra-1/20250731_kasbex/v1.0.1/` and `ncas-mobile-ka-band-radar-1/20250731_kasbex/v1.0.1/`. CEDA needs
-   title, abstract, authors, time coverage and lineage; the licence (OGL v3) is already in the files. Records start as
-   preview and get a DOI on publication. ESSD needs the DOIs, so this is on the critical path. Chris has done this for
-   WOEST and CCREST-M, so the practical route is to ask him.
-5. **Matched-pairs CSV** (`camra_kepler_matches.csv` from `kasbex_essd_analysis.py`) is derived data, not L1. Archive
-   it separately (small CEDA dataset, or with the code on Zenodo) rather than in the radar records.
-
-## Fallback: patching the Kepler metadata
-
-`patch_kepler_prototype.py` adds/fixes the attributes listed above and rewrites latitude/longitude/altitude as
-double. Tested on one file: the output passes checksit and every variable's values are identical to the input. To
-use it for real it must also:
-
-- bump the product version (file name and `product_version`), agreeing the number with Chris so it does not clash
-  with his own versions;
-- append a dated processing step to `history`;
-- leave out or separately handle the 60 bad-pointing scans.
-
-Limits: the float latitude/longitude keep their float rounding when cast to double (51.144710540771484, not 51.14471);
-any non-metadata changes in kepler-radar-utils v1.1.0 are not reproduced; and the data lineage becomes harder to
-describe in the CEDA record. Reprocessing is better.
+1. **Agree the product version.** v1.0.1 matches CCREST-M's numbering, but if Chris later reprocesses KASBEX with
+   kepler-radar-utils v1.1.0 he would also produce v1.0.1. Tell him (when possible) what v1.0.1 means here.
+2. **Decide the scope**: all five IOPs (the data are usable, even if the paper describes fewer), RHIs and PPIs
+   (WOEST archived both); whether to include the other KASBEX days (20250731, 20250801, 20250807). Leave out raw
+   data, quicklooks, noise CSVs and command logs.
+3. **Write the CEDA records** ourselves: one record per instrument, following WOEST, e.g.
+   `ncas-radar-camra-1/20250731_kasbex/v1.0.1/` and `ncas-mobile-ka-band-radar-1/20250731_kasbex/v1.0.1/`, with title,
+   abstract, authors, time coverage and lineage. The Kepler lineage must describe the v1.0.1 corrections and their
+   evidence. Records start as preview and get a DOI on publication; ESSD needs the DOIs, so this is on the critical
+   path.
+4. **Matched-pairs CSV** (`camra_kepler_matches.csv`) is derived data, not L1: archive it separately (small CEDA
+   dataset, or with the code on Zenodo), after rerunning the matching on Kepler v1.0.1.
+5. **Tell CEDA and Chris** that the published CCREST-M and COBALT Kepler data have the same 35.5 GHz frequency error.

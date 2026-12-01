@@ -1,7 +1,8 @@
 # KASBEX ESSD paper: facts from the JASMIN data
 
 Collected on 2026-10-15 from the files on JASMIN, to fill in the TODOs in the paper draft, and updated on 2026-11-20
-(Kepler frequency, empty CAMRa scans, PPIs, and 5c–5e using the KASBEX IOP operations log). Everything here was read
+(Kepler frequency, empty CAMRa scans, PPIs, and 5c–5e using the KASBEX IOP operations log) and on 2026-12-01 (Kepler
+raw north angle and frequency evidence; corrected Kepler L1 v1.0.1, see `notes/ceda_archiving/README.md`). Everything here was read
 from the data, unless it is attributed to the IOP log. Where a check did not confirm a statement in the draft, this
 says so.
 
@@ -160,9 +161,22 @@ combined).
 - The code is meant to set `frequency` = c / `lambda` from the raw (v1.0.0 l.1030–1040, v1.1.0 l.1384–1392), which
   would give 35.15 GHz. v1.1.0 hard-codes `freq_var[:] = [35.5e9]` when frequency is missing (l.2552). v1.0.0 has
   no 35.5 anywhere, so the KASBEX v1.0.0 value comes from code that is not in that release.
+- **A raw/L1 pair (2026-12-01).** The published COBALT Kepler L1 on CEDA
+  (`/badc/ncas-cao/data/ncas-mobile-ka-band-radar-1/20241210_cobalt/v1.0.3/level1/v1.0.3/20250119/ncas-mobile-ka-band-radar-1_cao_20250119-000530_vpt_l1_v1.0.3.nc`,
+  kepler-radar-utils v1.1.0) also says 3.55e10, with `VEL:field_limit_upper` = 7.4630160 and `prt` = 0.00028571 s.
+  Its raw file (`cobalt/mom/20250119/20250119_000529.vert.mmclx.gz`) has `lambda` = 8.52916 mm, `prf` = 3500 Hz and
+  the METEK software's own `NyquistVelocity` = 7.4630156 m s⁻¹, defined in the file as "Speed of Light * Pulse
+  Repetition Frequency / (4 * Frequency)". That value requires 35.149 GHz (35.5 GHz would give 7.389). So the radar's
+  own software uses 35.149 GHz, and the L1 frequency contradicts the Nyquist velocity stored next to it.
+- The raw `lambda` is 8.529161 mm in every raw file sampled from 10 Dec 2024 to 26 Nov 2025, which brackets KASBEX.
+- METEK gives the MIRA-35 standard frequency as 35.1 GHz ± 100 MHz (https://guest.metek.de/mira36x.html), and STFC's
+  Kepler page says typically 35.1 GHz, wavelength 8.55 mm
+  (https://www.chilbolton.stfc.ac.uk/Pages/Kepler-radar.aspx). METEK says the older MIRA-36 ran at 35.5 GHz, the
+  likely origin of the default.
+- No KASBEX document, the draft or Mark's personal email gives a source for either value (searched 2026-12-01).
 
-Raise this with Chris before the CEDA deposit: the L1 `frequency` is wrong in KASBEX and in the published CCREST-M
-data.
+**Corrected** in the Kepler L1 v1.0.1 files (`kasbex_essd.kepler_fix`): `frequency` = c / 8.529161 mm = 35.149 GHz.
+The published CCREST-M and COBALT Kepler data on CEDA have the same error; worth telling CEDA and Chris.
 
 **2 vs 0.5° s⁻¹ for Kepler:** both values are correct, for different IOPs. Kepler scanned at about 2° s⁻¹ in
 IOP01–02 and at 0.5° s⁻¹ in IOP03–05. The measured rate (d elevation / d time) is 2–3% above the target rate.
@@ -277,10 +291,24 @@ The offset is −0.121° (Kepler minus CAMRa) in IOP03 and −0.117° in IOP02. 
 
 The reason is in the Kepler `history` attribute. The L1 files for IOP01–03 were made on 3 Sep 2025 with
 `revised_northangle = 55.5`. Those for IOP04–05 were made on 9 and 11 Sep with `revised_northangle = 55.62`. The
-difference is **exactly 0.12°**, so the north angle was corrected after IOP03 and the earlier IOPs were never
-reprocessed. **Reprocessing Kepler IOP01–03 with 55.62° should remove the offset.** This fits with the
-recommendation in `notes/ceda_archiving/README.md` to reprocess all Kepler data. Note also that the
-`azimuth_correction` variable says 55.9° in every file, which disagrees with both values.
+difference is **exactly 0.12°**.
+
+**The mechanism (2026-12-01).** The Kepler raw METEK files record the radar's own north angle (`northangle`). The
+only Kepler raw on the GWS is from COBALT (`/gws/ssde/j25a/ncas_radar/vol2/cjw/projects/cobalt/mom/`, the same
+radar, `system` = B3XC23): `northangle` = 55.7 on 7 and 27 Jul 2025, and **55.62 from 1 Sep 2025** (the day before
+IOP03; `20250901_124912.ppi.mmclx.gz`) through 1–3 Oct and 26 Nov 2025. There is no raw between 28 Jul and 31 Aug,
+so the radar's setting changed somewhere in that window. kepler-radar-utils ignores the raw `northangle`: it sets
+azimuth = raw antenna azimuth + `revised_northangle` (v1.0.0 `kepler_utils.py` l.419, and `fixed_angle` at l.329;
+the default is 55.7, l.76). So IOP01–03 were processed with 55.5° while the radar was set to 55.62°, which puts their
+azimuths 0.12° low; IOP04–05 used 55.62° and agree with CAMRa. `azimuth_correction` (55.9° in every file) is only a
+metadata copy of the value passed to `cfradial_add_geometry_correction` (l.1095–1111), not the value applied to the
+azimuths. Why 55.5° was used on 3 Sep is not documented anywhere we can see (searched 2026-12-01); only Chris could
+say. The draft's Hannington-mast azimuth check (0.02°) has no date or recorded north angle.
+
+**Corrected** in the Kepler L1 v1.0.1 files (`kasbex_essd.kepler_fix`): azimuth (and RHI `fixed_angle`) + (55.62 −
+`revised_northangle`), i.e. +0.12° for IOP01–03 and 0 for IOP04–05; `azimuth_correction` = 55.62°. Applied to the
+matched pairs this moves the IOP02–03 Δaz medians from −0.12° to about 0.00°. The matching outputs in this note
+still use the v1.0.0 files.
 
 ### c) Missing middle RHIs in IOP03–04: confirmed, and the cause is known
 
@@ -342,8 +370,9 @@ This accounts for the broken pointing data from 06:57 to 09:45.
 The last Kepler IOP04 file starts at 11:27:32. CAMRa continued until 15:58. The Kepler IOP04 L1 files were all
 written between 13:15 and 13:17 UTC on 9 Sep, while the IOP was still going (`last_revised_date` / `history`). So
 the **Kepler L1 for IOP04 was probably made from the raw data available at about 13:15, and was never regenerated
-for the rest of the day**. No Kepler raw for KASBEX is on the GWS. Ask Chris whether Kepler raw exists for
-11:28–16:00 on 9 Sep. If it does, IOP04 could gain many matched pairs: CAMRa made about 380 more RHIs after 11:28.
+for the rest of the day**. No Kepler raw for KASBEX is on the GWS (COBALT's raw stops at 1 Sep 12:49).
+**Mark (2026-12-01): the IOP04 afternoon and the 60 bad-pointing scans are unrecoverable; we don't have those data.**
+The bad-pointing scans are left out of the corrected Kepler L1 v1.0.1.
 
 ### e) Interference sector at az ≈ 235°: confirmed by the IOP log; Kepler is almost certainly the source
 
