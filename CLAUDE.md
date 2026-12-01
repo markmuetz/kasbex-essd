@@ -26,8 +26,10 @@ System Science Data). Runs on JASMIN; private GitHub repo markmuetz/kasbex-essd.
 - Inputs: L1 netCDF at `/gws/ssde/j25a/ncas_radar/vol2/cjw/projects/kasbex/{camra,kepler}/L1/<case>/` (produced by
   Chris Walden, NCAS). Cases: 20250819, 20250827, 20250902, 20250909, 20250911 (`config.CASES`). CAMRa RHI files
   are v1.0.1; Kepler are v1.0.0. A backup copy is in `/gws/ssde/j25b/parachute/mmuetz/data/kasbex/ncas_radar_vol2_mirror`.
-- Outputs: `config.OUTDIR` = `/gws/ssde/j25b/parachute/mmuetz/data/kasbex/essd/v0.1` (bump `config.OUTPUT_VN` for
-  a new version).
+- Outputs: `config.OUTDIR` = `/gws/ssde/j25b/parachute/mmuetz/data/kasbex/essd/v0.2` (bump `config.OUTPUT_VN` for
+  a new version). v0.2 (2026-12-01): analysis restricted to the paper's IOP03 and IOP05 (`config.PAPER_CASES`),
+  Kepler L1 v1.0.1. v0.1: all five IOPs, Kepler v1.0.0 (its numbers are in the facts note).
+- `config.CASES` stays all five IOPs (`config.IOP` labels): the Kepler fix, validation and facts scripts use it.
 - 60 Kepler scans on 20250909 have broken pointing data (elevation ~ -999 deg, azimuth 38.8 deg off
   `fixed_angle`, non-finite moments). They are kept in the per-scan CSVs (`bad_pointing=True`) but excluded from
   the roses and the matching.
@@ -39,7 +41,8 @@ System Science Data). Runs on JASMIN; private GitHub repo markmuetz/kasbex-essd.
   angle 55.5° instead of the radar's 55.62°) and its frequency is a 35.5 GHz default (really 35.149 GHz). Chris is
   unavailable, so we correct it ourselves: `scripts/fix_kepler_l1.py` (`kasbex_essd.kepler_fix`) writes Kepler L1
   v1.0.1 to `config.KEPLER_FIX_DIR`, all compliant, without the 60 bad-pointing scans (unrecoverable, as is the
-  IOP04 afternoon). The analysis pipeline still reads v1.0.0. See `notes/ceda_archiving/README.md`.
+  IOP04 afternoon). The analysis and validation read v1.0.1 (`config.l1_paths`, `config.archive_paths`); the fix
+  script and the facts scripts read the originals (`config.l1_all_paths`). See `notes/ceda_archiving/README.md`.
 
 ## Validation
 

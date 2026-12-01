@@ -206,6 +206,11 @@ have `target_scan_rate = -1000`.
 
 ## 3. Counts for the abstract and the IOP table
 
+**Note (2026-12-01):** sections 3 and 4 use the v0.1 outputs (all IOPs, Kepler v1.0.0). The v0.2 outputs (IOP03 and
+IOP05 only, Kepler v1.0.1 with IOP03 azimuths +0.12°) have **892 matched pairs: IOP03 348, IOP05 544**. The IOP03
+count drops by 5 because the corrected azimuths move a few pairs across the 0.2° window. Lag medians: IOP03 30 s,
+IOP05 21 s, both 24 s. Δaz medians: IOP03 −0.001°, IOP05 −0.002°; all pairs but one within ±0.016°.
+
 RHI scans per IOP with first and last start times (UTC). The last scan's end time is in brackets.
 
 | IOP | Date | CAMRa RHIs | CAMRa first – last | Kepler RHIs | Kepler first – last | Matched pairs |

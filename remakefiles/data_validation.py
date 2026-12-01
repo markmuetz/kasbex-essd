@@ -1,4 +1,5 @@
-"""Validation of the KASBEX CAMRa/Kepler L1 files before archiving at CEDA.
+"""Validation of the KASBEX CAMRa/Kepler L1 files to be archived at CEDA (config.archive_paths: CAMRa v1.0.1 as made by
+Chris Walden, Kepler v1.0.1 as corrected by kasbex_essd.kepler_fix), for all five IOPs.
 
 * run_checksit: NCAS-Radar compliance of every L1 file (RHI, PPI, ...) with checksit, one CSV per case/radar.
 * check_data_values: simple data-value checks that checksit does not do (bad pointing, fixed_angle vs measured
@@ -24,7 +25,7 @@ RADARS = conf.RADARS
 
 def l1_inputs(case, radar):
     # One key per file: remake input values must be single paths.
-    return {f'file_{i}': path for i, path in enumerate(conf.l1_all_paths(case, radar))}
+    return {f'file_{i}': path for i, path in enumerate(conf.archive_paths(case, radar))}
 
 
 @rule(
