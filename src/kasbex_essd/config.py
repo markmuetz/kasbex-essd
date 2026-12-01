@@ -11,6 +11,9 @@ L1_GLOB = {
 }
 OUTDIR = Path('/gws/ssde/j25b/parachute/mmuetz/data/kasbex/essd') / OUTPUT_VN
 
+# Corrected Kepler L1 (kasbex_essd.kepler_fix), staged for the CEDA deposit: <KEPLER_FIX_DIR>/<case>/*.nc.
+KEPLER_FIX_DIR = Path('/gws/ssde/j25b/parachute/mmuetz/data/kasbex/ceda_staging/ncas-mobile-ka-band-radar-1/v1.0.1')
+
 # Campaign days with coordinated CAMRa/Kepler RHI scanning.
 CASES = ['20250819', '20250827', '20250902', '20250909', '20250911']
 
